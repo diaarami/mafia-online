@@ -175,7 +175,8 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = 
 addEventListener('appinstalled', () => { installEvt = null; toast('تم تثبيت اللعبة على جهازك'); });
 function installBlock() {
   if (isStandalone()) return '';
-  return `<button class="btn wide" data-act="install" style="background:transparent;border-style:dashed">ثبّت اللعبة كتطبيق على جهازك</button>`;
+  return `<button class="btn wide" data-act="install" style="background:transparent;border-style:dashed">ثبّت اللعبة كتطبيق على جهازك</button>`
+    + (isIOS() ? '' : `<a class="btn wide" href="/mafia-online.apk" download="mafia-online.apk" style="text-decoration:none;background:#1f8f4e;border-color:transparent;color:#fff">تنزيل تطبيق الأندرويد (APK)</a>`);
 }
 async function doInstall() {
   if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice.catch(() => null); if (r && r.outcome === 'accepted') installEvt = null; return; }
