@@ -122,7 +122,7 @@ function onMsg(d) {
     case 'rtc': voice.onSignal(d.from, d.data); break;
     case 'kicked': resetSession(); toast('تم طردك من الغرفة', true); break;
     case 'gone': resetSession(); if (urlCode) toast('انتهت جلستك السابقة. ادخل باسمك من جديد'); break;
-    case 'left': resetSession(); break;
+    case 'left': store.del('mafia.session'); location.href = '/'; break;
     case 'replaced': toast('فتحت اللعبة في نافذة أخرى', true); break;
   }
 }
@@ -165,6 +165,30 @@ function onPhaseChange(from, to, g) {
   }
   if (to === 'lobby') closeOverlay();
   closeSheet();
+}
+
+// ================= التثبيت كتطبيق =================
+let installEvt = null;
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (S.screen === 'home') { S.screen = null; render(); } });
+addEventListener('appinstalled', () => { installEvt = null; toast('تم تثبيت اللعبة على جهازك'); });
+function installBlock() {
+  if (isStandalone()) return '';
+  return `<button class="btn wide" data-act="install" style="background:transparent;border-style:dashed">ثبّت اللعبة كتطبيق على جهازك</button>`;
+}
+async function doInstall() {
+  if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice.catch(() => null); if (r && r.outcome === 'accepted') installEvt = null; return; }
+  if (isIOS()) return openSheet(`<h3>تثبيت على الآيفون</h3><div class="opts" style="gap:12px">
+    <div class="prow"><b style="width:26px;text-align:center">1</b><span>افتح هذا الرابط من متصفح <b>Safari</b></span></div>
+    <div class="prow"><b style="width:26px;text-align:center">2</b><span>اضغط زر المشاركة <b>⎋</b> أسفل الشاشة (مربع وسهم للأعلى)</span></div>
+    <div class="prow"><b style="width:26px;text-align:center">3</b><span>اختر <b>إضافة إلى الشاشة الرئيسية</b> ثم <b>إضافة</b></span></div>
+    <button class="btn ghost wide" data-act="closesheet">تم</button></div>`);
+  openSheet(`<h3>تثبيت على الأندرويد</h3><div class="opts" style="gap:12px">
+    <div class="prow"><b style="width:26px;text-align:center">1</b><span>افتح هذا الرابط من متصفح <b>Chrome</b></span></div>
+    <div class="prow"><b style="width:26px;text-align:center">2</b><span>اضغط النقاط الثلاث <b>⋮</b> أعلى الشاشة</span></div>
+    <div class="prow"><b style="width:26px;text-align:center">3</b><span>اختر <b>تثبيت التطبيق</b> أو <b>إضافة إلى الشاشة الرئيسية</b></span></div>
+    <button class="btn ghost wide" data-act="closesheet">تم</button></div>`);
 }
 
 // ================= المؤثرات =================
@@ -233,6 +257,7 @@ function renderHome() {
       <div class="or">أو ادخل بكود</div>
       <div class="row"><input id="code" class="code-input" type="text" maxlength="6" placeholder="ABCDE" autocomplete="off" style="flex:1"><button class="btn" data-act="join">انضمام</button></div>`}
     </div>
+    ${installBlock()}
     <p class="muted" style="text-align:center;font-size:14px;margin:0">بدون تسجيل حساب • يعمل على الهاتف والكمبيوتر</p>
   </section>`;
 }
@@ -491,6 +516,7 @@ function renderSide(g, me) {
   } else h += `<h3>تشاهد اللعبة</h3><p class="muted" style="margin:6px 0 0">ستشارك في الجولة القادمة.</p>`;
   const alive = g.players.filter(p => p.alive).length;
   h += `<div class="row" style="margin-top:12px"><span class="chip">الأحياء: ${alive}</span><span class="chip">الأموات: ${g.players.length - alive}</span></div>`;
+  h += `<button class="btn sm ghost" style="margin-top:10px;color:var(--muted)" data-act="leaveask">مغادرة الغرفة</button>`;
   setHTML($('#side'), h);
 }
 
@@ -621,7 +647,14 @@ document.addEventListener('click', async e => {
       if (code.trim().length < 4) { toast('اكتب كود الغرفة', true); break; }
       send('join', { code: code.trim().toUpperCase(), name: n }); break;
     }
-    case 'leave': send('leave'); break;
+    case 'leave': closeSheet(); send('leave'); break;
+    case 'leaveask': {
+      const g2 = S.state && S.state.game, me2 = g2 && g2.me;
+      const warn = me2 && me2.alive && g2.phase !== 'ended' ? 'أنت ما زلت حياً في اللعبة: إذا غادرت ستُعتبر خارجاً منها.' : 'يمكنك بعدها إنشاء غرفة جديدة أو دخول غرفة أخرى.';
+      openSheet(`<h3>مغادرة الغرفة؟</h3><p class="muted">${warn}</p><div class="opts"><button class="btn primary wide" data-act="leave">نعم، غادر</button><button class="btn ghost wide" data-act="closesheet">رجوع</button></div>`);
+      break;
+    }
+    case 'install': doInstall(); break;
     case 'copy': {
       const v = $('#link').value;
       try { await navigator.clipboard.writeText(v); toast('تم نسخ الرابط'); } catch (x) { $('#link').select(); toast('انسخ الرابط من المربع'); }
