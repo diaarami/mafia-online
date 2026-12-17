@@ -307,6 +307,7 @@ const server = http.createServer((req, res) => {
       'x-content-type-options': 'nosniff',
       'referrer-policy': 'no-referrer',
       'permissions-policy': 'microphone=(self)',
+      ...(full.endsWith('.apk') ? { 'content-disposition': 'attachment; filename="mafia-online.apk"' } : {}),
     });
     res.end(data);
   });
