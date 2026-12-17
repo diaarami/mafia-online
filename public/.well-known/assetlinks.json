@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.diaarami.mafiaonline",
+        "sha256_cert_fingerprints": ["AB:0A:47:E4:79:7A:DB:23:1B:D6:CD:5B:D8:E3:53:68:98:60:0B:94:D8:A8:78:47:8C:EA:03:7F:88:02:66:DA"]
+      }
+    }]
